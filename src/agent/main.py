@@ -10,14 +10,14 @@ from agent.players.bayes_expectimax_player import BayesExpectimaxPlayer
 from agent.players.expectimax_player import ExpectimaxPlayer
 from agent.trace import log_matchup, make_summary_row, save_summary
 
-N_BATTLES = 500
+N_BATTLES = 1000
 
 
 def make_agents():
     return {
-        # "BasicDepth1": BasicExpectimaxPlayer(depth=1, search=search_rust, max_concurrent_battles=0),
-        # "BasicDepth2": BasicExpectimaxPlayer(depth=2, search=search_rust, max_concurrent_battles=0),
-        # "BayesDepth1": BayesExpectimaxPlayer(depth=1, search=search_rust, max_concurrent_battles=0),
+        "BasicDepth1": BasicExpectimaxPlayer(depth=1, search=search_rust, max_concurrent_battles=0),
+        "BasicDepth2": BasicExpectimaxPlayer(depth=2, search=search_rust, max_concurrent_battles=0),
+        "BayesDepth1": BayesExpectimaxPlayer(depth=1, search=search_rust, max_concurrent_battles=0),
         "BayesDepth2": BayesExpectimaxPlayer(depth=2, search=search_rust, max_concurrent_battles=0),
         "BayesDepth3": BayesExpectimaxPlayer(depth=3, search=search_rust, max_concurrent_battles=0),
     }

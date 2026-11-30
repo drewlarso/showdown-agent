@@ -12,6 +12,8 @@ from agent.engine.state import Action, GameState, PokemonState, load_game_state
 
 ALIVE_BONUS = 0.5
 DAMAGE_FLOOR = 0.05
+KO_TEMPO_BONUS = 0.2
+SWITCH_PENALTY = 0.2
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,8 @@ def get_action_values(state: GameState, depth: int, counter: SearchCounter) -> l
             value = max_node(switched_state, depth, counter)
         else:
             value = chance_node(state, action, depth, counter)
+            if action.is_switch:
+                value -= SWITCH_PENALTY
 
         action_values.append((action, value))
 
@@ -87,7 +91,7 @@ def max_node(state: GameState, depth: int, counter: SearchCounter) -> float:
     counter.nodes_processed += 1
 
     if depth <= 0 or has_anyone_fainted(state):
-        return get_state_value(state)
+        return get_state_value(state) + get_tempo_bonus(state, depth)
 
     action_values = get_action_values(state, depth, counter)
     if not action_values:
@@ -104,7 +108,18 @@ def get_state_value(state: GameState) -> float:
     return friendly_value - get_pokemon_value(state.opponent_pokemon)
 
 
-def get_pokemon_value(pokemon_state: PokemonState) -> float:
-    if pokemon_state.hp_percent <= 0:
+def get_pokemon_value(state: PokemonState) -> float:
+    if state.hp_percent <= 0:
         return 0.0
-    return pokemon_state.hp_percent + ALIVE_BONUS
+    return state.hp_percent + ALIVE_BONUS
+
+
+def get_tempo_bonus(state: GameState, depth: int):
+    if depth <= 0:
+        return 0.0
+    sign = 0
+    if state.opponent_pokemon.hp_percent <= 0:
+        sign += 1
+    if state.friendly_pokemon.hp_percent <= 0:
+        sign -= 1
+    return KO_TEMPO_BONUS * depth * sign

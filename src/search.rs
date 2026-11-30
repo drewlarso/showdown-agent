@@ -8,6 +8,8 @@ use crate::{
 
 const ALIVE_BONUS: f64 = 0.5;
 const DAMAGE_FLOOR: f64 = 0.05;
+const KO_TEMPO_BONUS: f64 = 0.2;
+const SWITCH_PENALTY: f64 = 0.2;
 
 impl GameState {
     fn value(&self) -> f64 {
@@ -16,6 +18,20 @@ impl GameState {
             friendly_value += pokemon_state.value();
         }
         friendly_value - self.opponent_pokemon.value()
+    }
+
+    fn tempo_bonus(&self, depth: i8) -> f64 {
+        if depth <= 0 {
+            return 0.0;
+        }
+        let mut sign = 0.0;
+        if self.opponent_pokemon.is_fainted() {
+            sign += 1.0;
+        }
+        if self.friendly_pokemon.is_fainted() {
+            sign -= 1.0;
+        }
+        KO_TEMPO_BONUS * (depth as f64) * sign
     }
 }
 
@@ -68,7 +84,12 @@ fn get_action_values(state: &GameState, depth: i8, nodes_processed: &mut i64) ->
             let switched_state = simulate_switch(state, action.index);
             max_node(&switched_state, depth, nodes_processed)
         } else {
-            chance_node(state, action, depth, nodes_processed)
+            let value = chance_node(state, action, depth, nodes_processed);
+            if action.is_switch {
+                value - SWITCH_PENALTY
+            } else {
+                value
+            }
         };
 
         action_values.push((action, value));
@@ -104,30 +125,11 @@ fn chance_node(state: &GameState, friendly_action: Action, depth: i8, nodes_proc
     weighted_value / total_weight
 }
 
-// def chance_node(state: GameState, friendly_action: Action, depth: int, counter: SearchCounter) -> float:
-//     weighted_value = 0.0
-//     total_weight = 0.0
-
-//     opponent = state.opponent_pokemon
-//     for move_index in get_usable_move_indices(opponent):
-//         opponent_move = opponent.moves[move_index]
-//         damage = get_damage_percent(opponent, state.friendly_pokemon, opponent_move)
-//         move_weight = opponent_move.prior * (damage + DAMAGE_FLOOR)
-
-//         for outcome_probability, next_state in simulate_turn(state, friendly_action, move_index):
-//             next_value = max_node(next_state, depth - 1, counter)
-//             weighted_value += move_weight * outcome_probability * next_value
-
-//         total_weight += move_weight
-
-//     assert total_weight > 0
-//     return weighted_value / total_weight
-
 fn max_node(state: &GameState, depth: i8, nodes_processed: &mut i64) -> f64 {
     *nodes_processed += 1;
 
     if depth <= 0 || state.has_anyone_fainted() {
-        return state.value();
+        return state.value() + state.tempo_bonus(depth);
     }
     let action_values = get_action_values(state, depth, nodes_processed);
     if action_values.is_empty() {
