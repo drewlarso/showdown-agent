@@ -20,7 +20,9 @@ results/*
 !results/baseline/
 !results/beliefs/
 !results/depth3/
+!results/final/
 !results/cases.md
+!results/engines.md
 results/**/*.json
 .pytest_cache/
 cases/captured

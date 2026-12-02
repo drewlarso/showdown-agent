@@ -1,4 +1,4 @@
-.PHONY: run test stubs debug format randbats type_chart run_cases
+.PHONY: run test stubs debug format randbats type_chart run_cases compare_engines
 
 run:
 	@uv run python3 src/agent/main.py
@@ -23,3 +23,6 @@ type_chart:
 
 run_cases:
 	@uv run python3 scripts/run_cases.py
+
+compare_engines:
+	@uv run python3 scripts/compare_engines.py
